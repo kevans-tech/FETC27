@@ -519,14 +519,20 @@
                     <span><i class="fa-solid fa-film text-cyan-400 mr-1.5"></i>SURVEILLANCE DEMO FEED</span>
                     <span id="gm-asset-path" class="text-amber-400">assets/videos/demo.mp4</span>
                 </div>
-                <div class="relative rounded-lg overflow-hidden bg-slate-900 border border-slate-800 aspect-video flex flex-col items-center justify-center text-center p-6">
-                    <img id="gm-preview-img" src="" alt="iPad Accessibility Visual" class="absolute inset-0 w-full h-full object-cover opacity-35">
-                    <div class="relative z-10 space-y-2 max-w-md">
-                        <div class="w-14 h-14 rounded-full bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-cyan-400 mx-auto">
-                            <i class="fa-solid fa-play text-xl ml-0.5"></i>
+                <div id="gm-media-container" class="relative rounded-lg overflow-hidden bg-slate-900 border border-slate-800 aspect-video flex flex-col items-center justify-center text-center">
+                    <!-- Real HTML5 Video Player (shown when a repository video file is linked/available) -->
+                    <video id="gm-video-player" controls playsinline class="hidden w-full h-full object-contain bg-black"></video>
+
+                    <!-- Fallback Placeholder Frame -->
+                    <div id="gm-placeholder-frame" class="w-full h-full flex flex-col items-center justify-center p-6 relative">
+                        <img id="gm-preview-img" src="" alt="iPad Accessibility Visual" class="absolute inset-0 w-full h-full object-cover opacity-35">
+                        <div class="relative z-10 space-y-2 max-w-md">
+                            <div class="w-14 h-14 rounded-full bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-cyan-400 mx-auto">
+                                <i class="fa-solid fa-play text-xl ml-0.5"></i>
+                            </div>
+                            <p class="font-mono text-xs font-bold text-white uppercase tracking-wider">Repository Video Placeholder</p>
+                            <p id="gm-video-caption" class="text-xs text-slate-300"></p>
                         </div>
-                        <p class="font-mono text-xs font-bold text-white uppercase tracking-wider">Repository Video Placeholder</p>
-                        <p id="gm-video-caption" class="text-xs text-slate-300"></p>
                     </div>
                 </div>
             </div>
@@ -795,7 +801,8 @@
                 shortDesc: 'Places a customizable floating menu on screen to replace complex pinches, swipes, and hardware buttons.',
                 fullDesc: 'Designed for students with limited fine motor control, limb differences, or tremors. Complex multi-finger gestures (like pinch-to-zoom or screenshots) become single-tap actions, and external switch/mouse pointers can be customized.',
                 tip: 'Customize the Top Level Menu to 1–4 large icons so students are not overwhelmed by options.',
-                assetPath: 'assets/videos/assistive-touch.mp4',
+                assetPath: 'assistivetouch.mov',
+                videoSrc: 'assistivetouch.mov',
                 imgUrl: 'https://placehold.co/800x450/0f172a/10b981?text=AssistiveTouch+Custom+Menu',
                 videoCaption: 'Shows single-tap custom gestures replacing two-finger pinch and hardware button presses.'
             },
@@ -1147,6 +1154,30 @@
             document.getElementById('gm-path').textContent = g.path;
             document.getElementById('gm-desc').textContent = g.fullDesc;
             document.getElementById('gm-tip').textContent = g.tip;
+
+            const videoPlayer = document.getElementById('gm-video-player');
+            const placeholderFrame = document.getElementById('gm-placeholder-frame');
+
+            // Reset video state
+            videoPlayer.pause();
+            videoPlayer.removeAttribute('src');
+            videoPlayer.load();
+
+            if (g.videoSrc) {
+                videoPlayer.src = g.videoSrc;
+                videoPlayer.classList.remove('hidden');
+                placeholderFrame.classList.add('hidden');
+
+                // Fall back to placeholder if the .mov file is missing or unsupported in the current browser
+                videoPlayer.onerror = () => {
+                    videoPlayer.classList.add('hidden');
+                    placeholderFrame.classList.remove('hidden');
+                };
+            } else {
+                videoPlayer.classList.add('hidden');
+                placeholderFrame.classList.remove('hidden');
+            }
+
             openModal('gadget-modal');
         }
 
@@ -1415,6 +1446,12 @@
 
         function closeModal(id) {
             playSFX('click');
+            if (id === 'gadget-modal') {
+                const videoPlayer = document.getElementById('gm-video-player');
+                if (videoPlayer) {
+                    videoPlayer.pause();
+                }
+            }
             document.getElementById(id).classList.add('hidden');
         }
 
@@ -1478,6 +1515,8 @@
         // Close modals on Escape key
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
+                const videoPlayer = document.getElementById('gm-video-player');
+                if (videoPlayer) videoPlayer.pause();
                 ['gadget-modal', 'field-manual-modal', 'handout-modal', 'repo-modal'].forEach(id => {
                     document.getElementById(id).classList.add('hidden');
                 });
